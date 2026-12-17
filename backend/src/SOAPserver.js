@@ -150,7 +150,7 @@ const service = {
               
                   try {
                     //Verification
-                    database.raw(`SELECT * FROM sbmqb_customers WHERE sbmqb_id = "${element.ListID[0]}" AND STATUS = "ACTIVE"`)
+                    database.raw('SELECT * FROM sbmqb_customers WHERE sbmqb_id = ? AND STATUS = "ACTIVE"', [String(element.ListID[0])])
                     .then(([rows]) => rows[0])
                     .then((row) => {
                       if (!row) {
@@ -160,7 +160,8 @@ const service = {
                           companyName = element.CompanyName[0]
 
                         var status =  element.IsActive[0] ? "ACTIVE" : "SUSPENDED"
-                        database.raw(`INSERT INTO sbmqb_customers (sbmqb_id, name, full_name, company_name, sbmqb_service, class, status) VALUES("${element.ListID[0]}", "${element.Name[0]}" , "${element.FullName[0]}", "${companyName}", "4113 &#183; INGRESOS ELECTRIDIDAD:70000:70004-Electricity T. @ 0.48/KW", "MARINA", "${status}")`)
+                        database.raw(`INSERT INTO sbmqb_customers (sbmqb_id, name, full_name, company_name, sbmqb_service, class, status) VALUES(?, ?, ?, ?, "4113 &#183; INGRESOS ELECTRIDIDAD:70000:70004-Electricity T. @ 0.48/KW", "MARINA", ?)`,
+                            [String(element.ListID[0]), String(element.Name[0]), String(element.FullName[0]), String(companyName), String(status)])
                         .then(([line]) => line[0])
                         .then((line) => console.log({message : "sbmqb_customers Created. CustomerID:" + element.ListID[0]}))
                         .catch(console.log({message : "Error Insertando " + element.ListID[0]}));

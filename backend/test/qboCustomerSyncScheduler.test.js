@@ -196,6 +196,50 @@ describe('qboCustomerSyncScheduler', () => {
     });
   });
 
+  describe('solape de corridas', () => {
+    it('omite la corrida si la anterior sigue en curso y vuelve a correr al terminar', async () => {
+      let calls = 0;
+      let release;
+      const scheduler = createQboCustomerSyncScheduler({
+        qboCustomerService: {
+          syncCustomers: () => {
+            calls += 1;
+            return new Promise((resolve) => { release = () => resolve(fakeSyncResult()); });
+          }
+        }
+      });
+
+      const first = scheduler.runSync();
+      await scheduler.runSync();
+      expect(calls).to.equal(1);
+
+      release();
+      await first;
+
+      const next = scheduler.runSync();
+      expect(calls).to.equal(2);
+      release();
+      await next;
+    });
+
+    it('libera la marca si el sync falla', async () => {
+      let calls = 0;
+      const scheduler = createQboCustomerSyncScheduler({
+        qboCustomerService: {
+          syncCustomers: async () => {
+            calls += 1;
+            throw new Error('Connection refused');
+          }
+        }
+      });
+
+      await scheduler.runSync();
+      await scheduler.runSync();
+
+      expect(calls).to.equal(2);
+    });
+  });
+
   describe('stopCustomerSyncSchedule', () => {
     it('limpia el interval activo iniciado por startCustomerSyncSchedule', () => {
       process.env.QBO_CUSTOMER_SYNC_SCHEDULE_ENABLED = 'true';

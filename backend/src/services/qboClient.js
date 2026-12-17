@@ -283,11 +283,6 @@ const request = async (method, path, body = null, { requestId } = {}) => {
   const { client, realmId } = await getAuthenticatedClient();
   const url = `${getBaseUrl()}/v3/company/${realmId}${appendMinorVersion(path)}`;
 
-  console.log(`QBO API Call [${id}]: ${httpMethod} ${url}`);
-  if (body) {
-    console.log(`QBO Request Body [${id}]:`, JSON.stringify(redactSensitive(body), null, 2));
-  }
-
   const options = {
     url,
     method: httpMethod,
@@ -301,7 +296,20 @@ const request = async (method, path, body = null, { requestId } = {}) => {
     options.body = JSON.stringify(body);
   }
 
-  const response = await client.makeApiCall(options);
+  // Una sola línea por llamada, sin body, respuesta ni querystring (datos de clientes)
+  const logLine = `QBO API Call [${id}]: ${httpMethod} ${path.split('?')[0]}`;
+  let response;
+  try {
+    response = await client.makeApiCall(options);
+  } catch (error) {
+    const detail = error.description && error.description !== error.message ? `: ${error.description}` : '';
+    console.error(
+      `${logLine} status=failed code=${error.code || '-'} intuit_tid=${error.intuitTid || '-'} ` +
+        `error=${JSON.stringify(`${error.message}${detail}`.slice(0, 300))}`
+    );
+    throw error;
+  }
+  console.log(`${logLine} status=${response.status}`);
 
   let result;
   if (response.getJson && typeof response.getJson === 'function') {
@@ -313,8 +321,6 @@ const request = async (method, path, body = null, { requestId } = {}) => {
   } else {
     result = response;
   }
-
-  console.log(`QBO Response [${id}]:`, JSON.stringify(redactSensitive(result), null, 2));
 
   if (result.Fault) {
     const errorMsg = result.Fault.Error?.[0]?.Message || 'Error desconocido de QBO';

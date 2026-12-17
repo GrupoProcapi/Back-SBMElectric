@@ -31,11 +31,17 @@ const createQboCustomerSyncScheduler = ({
   clearIntervalFn = clearInterval
 } = {}) => {
   let intervalHandle = null;
+  let isRunning = false;
 
   // Corre una vez el sync y absorbe cualquier error -- este callback vive
   // dentro de un setInterval de larga vida, una excepción sin atrapar acá
   // tumbaría el proceso entero (o, en Node moderno, mataría el timer).
   const runSync = async () => {
+    if (isRunning) {
+      console.warn('[qboCustomerSyncScheduler] La corrida anterior sigue en curso, se omite este tick.');
+      return;
+    }
+    isRunning = true;
     try {
       const result = await qboCustomerService.syncCustomers({ dryRun: false, includeInactive: true });
       console.log(
@@ -58,6 +64,8 @@ const createQboCustomerSyncScheduler = ({
       }
 
       console.error(`[qboCustomerSyncScheduler] Error en sync automático de clientes: ${error.message}`);
+    } finally {
+      isRunning = false;
     }
   };
 

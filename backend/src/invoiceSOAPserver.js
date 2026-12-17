@@ -151,11 +151,12 @@ ${monthNameBegin} ${dayBegin} TO ${monthNameEnd} ${dayEnd}  YR
           try {
             if (result.QBXML.QBXMLMsgsRs[0].InvoiceAddRs[0].$.statusMessage == 'Status OK') {
               //Update registro
-              database.raw(`UPDATE measurements SET status = "FACTURADO" WHERE sbmqb_invoices_id = ${result.QBXML.QBXMLMsgsRs[0].InvoiceAddRs[0].$.requestID}`)
+              database.raw('UPDATE measurements SET status = "FACTURADO" WHERE sbmqb_invoices_id = ?', [String(result.QBXML.QBXMLMsgsRs[0].InvoiceAddRs[0].$.requestID)])
               .then(([rows]) => rows[0])
               .then((row) => {
 
-                database.raw(`UPDATE sbmqb_invoices SET status = "FACTURADO", sbmqb_invoice_id = "${result.QBXML.QBXMLMsgsRs[0].InvoiceAddRs[0].InvoiceRet[0].RefNumber[0]}" WHERE id = ${result.QBXML.QBXMLMsgsRs[0].InvoiceAddRs[0].$.requestID}`)
+                database.raw('UPDATE sbmqb_invoices SET status = "FACTURADO", sbmqb_invoice_id = ? WHERE id = ?',
+                  [String(result.QBXML.QBXMLMsgsRs[0].InvoiceAddRs[0].InvoiceRet[0].RefNumber[0]), String(result.QBXML.QBXMLMsgsRs[0].InvoiceAddRs[0].$.requestID)])
                 .then((row) => {
                   //Actualizado decide si continuar o no
                 database.raw('SELECT * FROM sbmqb_invoices WHERE status = "PENDIENTE" LIMIT 1')

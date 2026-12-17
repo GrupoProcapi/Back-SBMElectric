@@ -203,7 +203,7 @@ app.post('/api/login', validateLogin, async (req, res, next) => {
     }
   try {
     const newUser = req.body;
-    database.raw(`SELECT id, username, role FROM users WHERE username = "${newUser.username}" AND password = "${btoa(newUser.password)}"`)
+    database.raw(`SELECT id, username, role FROM users WHERE username = ? AND password = ?`, [newUser.username, btoa(newUser.password)])
     .then(([rows]) => rows[0])
     .then((row) => row ? res.json({ message: row }) : res.status(404).json({ message: 'Wrong username or password' }))
     .catch(next);
@@ -218,13 +218,6 @@ app.use(apiKeyValidator);
 // internal api-key like every other admin route below.
 app.use('/api/qbo', qboAdminRoutes);
 
-app.get("/schema", function(req, res, next) {
-  database.raw('CREATE DATABASE sbm_electric_measurement')
-    .then(([rows, columns]) => rows[0])
-    .then((row) => res.json({ message: row }))
-    .catch(next);
-});
-
 app.get("/database", function(req, res, next) {
   database.raw('SHOW DATABASES')
     .then(([rows, columns]) => rows)
@@ -234,13 +227,6 @@ app.get("/database", function(req, res, next) {
 
 app.get("/tablas", function(req, res, next) {
   database.raw('SHOW TABLES')
-    .then(([rows, columns]) => rows)
-    .then((row) => res.json({ message: row }))
-    .catch(next);
-});
-
-app.get("/drop", function(req, res, next) {
-  database.raw(`DROP TABLE users`)
     .then(([rows, columns]) => rows)
     .then((row) => res.json({ message: row }))
     .catch(next);
@@ -281,7 +267,7 @@ app.post('/api/users', validateCreateUser, async (req, res, next) => {
     }
   try {
     const newUser = req.body;
-    database.raw(`INSERT INTO users (id, username, password, role) VALUES(NULL,"${newUser.username}", "${btoa(newUser.password)}", "${newUser.role}") RETURNING id`)
+    database.raw(`INSERT INTO users (id, username, password, role) VALUES(NULL,?, ?, ?) RETURNING id`, [newUser.username, btoa(newUser.password), newUser.role])
     .then(([rows]) => rows[0])
     .then((row) => res.status(201).json({message : "User Created. UserId:" + row.id}))
     .catch(next);
@@ -310,7 +296,7 @@ app.get('/api/users/:id', validateId, async (req, res, next) => {
     }
   try {
     const userId = req.params.id;
-    database.raw(`SELECT id, username, role FROM users WHERE id = ${userId}`)
+    database.raw('SELECT id, username, role FROM users WHERE id = ?', [userId])
     .then(([rows]) => rows[0])
     .then((row) => row ? res.json({ message: row }) : res.status(404).json({ message: 'User not found' }))
     .catch(next);
@@ -329,10 +315,10 @@ app.put('/api/users/:id', validateUpdateUser, async (req, res, next) => {
   try {
     const userId = req.params.id;
     const user = req.body;
-    database.raw(`SELECT * FROM users WHERE id = ${userId}`)
+    database.raw('SELECT * FROM users WHERE id = ?', [userId])
     .then(([rows]) => rows[0])
     .then((row) => row ? 
-        database.raw(`UPDATE users SET username="${user.username}", password="${btoa(user.password)}", role="${user.role}" WHERE id = ${userId}`)
+        database.raw(`UPDATE users SET username=?, password=?, role=? WHERE id = ?`, [user.username, btoa(user.password), user.role, userId])
         .then(([rows]) => rows[0])
         .then((row) => res.json({ message: 'User updated.' }))
     : res.status(404).json({ message: 'User not found' }))
@@ -351,10 +337,10 @@ app.delete('/api/users/:id', validateId, async (req, res, next) => {
     }
   try {
     const userId = req.params.id;
-    database.raw(`SELECT * FROM users WHERE id = ${userId}`)
+    database.raw('SELECT * FROM users WHERE id = ?', [userId])
     .then(([rows]) => rows[0])
     .then((row) => row ? 
-        database.raw(`DELETE FROM users WHERE id = ${userId}`)
+        database.raw('DELETE FROM users WHERE id = ?', [userId])
         .then(([rows]) => rows[0])
         .then((row) => res.json({ message: 'User deleted.' }))
     : res.status(404).json({ message: 'User not found' }))
@@ -374,7 +360,7 @@ app.post('/api/measurers', validateCreateMeasurer, async (req, res, next) => {
     }
   try {
     const newMeasurer = req.body;
-    database.raw(`INSERT INTO measurers (id, pedestal, pedestal_id, measurer_code) VALUES(NULL,"${newMeasurer.pedestal}", "${newMeasurer.pedestal_id}", "${newMeasurer.measurer_code}") RETURNING id`)
+    database.raw(`INSERT INTO measurers (id, pedestal, pedestal_id, measurer_code) VALUES(NULL,?, ?, ?) RETURNING id`, [newMeasurer.pedestal, newMeasurer.pedestal_id, newMeasurer.measurer_code])
     .then(([rows]) => rows[0])
     .then((row) => res.status(201).json({message : "Measurer Created, Id:" + row.id}))
     .catch(next);
@@ -403,7 +389,7 @@ app.get('/api/measurers/:id', validateId, async (req, res, next) => {
     }
   try {
     const measurersId = req.params.id;
-    database.raw(`SELECT * FROM measurers WHERE id = ${measurersId}`)
+    database.raw('SELECT * FROM measurers WHERE id = ?', [measurersId])
     .then(([rows]) => rows[0])
     .then((row) => row ? res.json({ message: row }) : res.status(404).json({ message: 'Measurer not found' }))
     .catch(next);
@@ -422,10 +408,10 @@ app.put('/api/measurers/:id', validateUpdateMeasurer, async (req, res, next) => 
   try {
     const measurerId = req.params.id;
     const measurer = req.body;
-    database.raw(`SELECT * FROM measurers WHERE id = ${measurerId}`)
+    database.raw('SELECT * FROM measurers WHERE id = ?', [measurerId])
     .then(([rows]) => rows[0])
     .then((row) => row ? 
-        database.raw(`UPDATE measurers SET pedestal="${measurer.pedestal}", pedestal_id="${measurer.pedestal_id}", measurer_code="${measurer.measurer_code}" WHERE id = ${measurerId}`)
+        database.raw(`UPDATE measurers SET pedestal=?, pedestal_id=?, measurer_code=? WHERE id = ?`, [measurer.pedestal, measurer.pedestal_id, measurer.measurer_code, measurerId])
         .then(([rows]) => rows[0])
         .then((row) => res.json({ message: 'Measurer updated.' }))
     : res.status(404).json({ message: 'Measurer not found' }))
@@ -444,10 +430,10 @@ app.delete('/api/measurers/:id', validateId, async (req, res, next) => {
     }
   try {
     const measurerId = req.params.id;
-    database.raw(`SELECT * FROM measurers WHERE id = ${measurerId}`)
+    database.raw('SELECT * FROM measurers WHERE id = ?', [measurerId])
     .then(([rows]) => rows[0])
     .then((row) => row ? 
-        database.raw(`DELETE FROM measurers WHERE id = ${measurerId}`)
+        database.raw('DELETE FROM measurers WHERE id = ?', [measurerId])
         .then(([rows]) => rows[0])
         .then((row) => res.json({ message: 'Measurer deleted.' }))
     : res.status(404).json({ message: 'Measurer not found' }))
@@ -469,7 +455,7 @@ app.post('/api/measurements', validateCreateMeasurements, async (req, res, next)
     const newMeasurer = req.body;
 
     
-    database.raw(`SELECT * FROM measurements WHERE measurer_id=${newMeasurer.measurer_id} ORDER BY id desc`)
+    database.raw('SELECT * FROM measurements WHERE measurer_id=? ORDER BY id desc', [String(newMeasurer.measurer_id)])
     .then(([rows]) => rows[0])
     .then((row) => {
       //No existe medida anterior
@@ -531,6 +517,7 @@ app.get('/api/measurements', async (req, res, next) => {
     }
   try {
     var query = "";
+    const bindings = [];
     const from = req.query.from;
     const to = req.query.to;
     const measurerId = req.query.measurer_id 
@@ -538,19 +525,22 @@ app.get('/api/measurements', async (req, res, next) => {
     if(from != null && to != null)
       {
         isEmpty(query) ? query += " WHERE" : query += " AND"; 
-        query += ` DATE(last_measure_date) BETWEEN "${from}" and "${to}"`;
+        query += ' DATE(last_measure_date) BETWEEN ? and ?';
+        bindings.push(String(from), String(to));
       }
     if(measurerId != null)
       {
         isEmpty(query) ? query += " WHERE" : query += " AND"; 
-        query += ` measurer_id = ${measurerId}`;
+        query += ' measurer_id = ?';
+        bindings.push(String(measurerId));
       }
     if(customerName != null)
       {
         isEmpty(query) ? query += " WHERE" : query += " AND"; 
-        query += ` sbmqb_customer_name = "${customerName}"`;
+        query += ' sbmqb_customer_name = ?';
+        bindings.push(String(customerName));
       }
-    database.raw(`SELECT * FROM measurements ${query} ORDER BY id desc`)
+    database.raw(`SELECT * FROM measurements ${query} ORDER BY id desc`, bindings)
     .then(([rows]) => res.json({ message: rows }))
     .catch(next);
   } catch (err) {
@@ -567,7 +557,7 @@ app.get('/api/measurers/:id/measurements', validateId, async (req, res, next) =>
     }
   try {
     const measurerId = req.params.id;
-    database.raw(`SELECT * FROM measurements WHERE measurer_id=${measurerId} ORDER BY id desc`)
+    database.raw('SELECT * FROM measurements WHERE measurer_id=? ORDER BY id desc', [measurerId])
     .then(([rows]) => res.json({ message: rows }))
     .catch(next);
   } catch (err) {
@@ -614,12 +604,12 @@ app.get('/api/measurements/total', validateDate, async (req, res, next) => {
     if(measurerCode != null)
       {
         query += ' AND y.measurer_code = ?';
-        bindings.push(measurerCode);
+        bindings.push(String(measurerCode));
       }
     if(customerName != null)
       {
         query += ' AND x.sbmqb_customer_name = ?';
-        bindings.push(customerName);
+        bindings.push(String(customerName));
       }
     database.raw(`SELECT x.*, y.measurer_code, y.pedestal_id FROM measurements x INNER JOIN measurers y ON x.measurer_id = y.id ${query} ORDER BY x.id desc`, bindings)
     .then(([rows]) => {
@@ -642,7 +632,7 @@ app.get('/api/measurements/:id', validateId, async (req, res, next) => {
     }
   try {
     const measurementId = req.params.id;
-    database.raw(`SELECT * FROM measurements WHERE id = ${measurementId}`)
+    database.raw('SELECT * FROM measurements WHERE id = ?', [measurementId])
     .then(([rows]) => rows[0])
     .then((row) => row ? res.json({ message: row }) : res.status(404).json({ message: 'Measurement not found' }))
     .catch(next);
@@ -673,7 +663,7 @@ app.put('/api/measurements/:id', validateUpdateMeasurements, async (req, res, ne
     // UpdateMeasurementPayload) únicamente envía sbmqb_customer_name, description y
     // current_measure_value, así que no tiene sentido pisar el resto de columnas con
     // valores no provistos.
-    database.raw(`SELECT * FROM measurements WHERE id = ${measurementId}`)
+    database.raw('SELECT * FROM measurements WHERE id = ?', [measurementId])
     .then(([rows]) => rows[0])
     .then((row) => {
       if (!row) {
@@ -721,10 +711,10 @@ app.delete('/api/measurements/:id', validateId, async (req, res, next) => {
     }
   try {
     const measurementId = req.params.id;
-    database.raw(`SELECT * FROM measurements WHERE id = ${measurementId}`)
+    database.raw('SELECT * FROM measurements WHERE id = ?', [measurementId])
     .then(([rows]) => rows[0])
     .then((row) => row ? 
-        database.raw(`DELETE FROM measurements WHERE id = ${measurementId}`)
+        database.raw('DELETE FROM measurements WHERE id = ?', [measurementId])
         .then(([rows]) => rows[0])
         .then((row) => res.json({ message: 'Measurement deleted.' }))
     : res.status(404).json({ message: 'Measurements not found' }))
@@ -955,7 +945,7 @@ app.get('/api/invoices/:id', validateId, async (req, res, next) => {
     }
   try {
     const invoiceId = req.params.id;
-    database.raw(`SELECT * FROM sbmqb_invoices WHERE id = ${invoiceId}`)
+    database.raw('SELECT * FROM sbmqb_invoices WHERE id = ?', [invoiceId])
     .then(([rows]) => rows[0])
     .then((row) => row ? res.json({ message: row }) : res.status(404).json({ message: 'Invoice not found' }))
     .catch(next);
@@ -974,12 +964,11 @@ app.put('/api/invoices/:id', validateUpdateInvoice, async (req, res, next) => {
   try {
     const invoiceId = req.params.id;
     const invoice = req.body;
-    database.raw(`SELECT id FROM sbmqb_invoices WHERE id = ${invoiceId}`)
+    database.raw('SELECT id FROM sbmqb_invoices WHERE id = ?', [invoiceId])
     .then(([rows]) => rows[0])
     .then((row) => row ? 
-        database.raw(`UPDATE sbmqb_invoices SET status="${invoice.status}",
-        sbmqb_service="${invoice.sbmqb_service}"
-        WHERE id = ${invoiceId}`)
+        database.raw('UPDATE sbmqb_invoices SET status=?, sbmqb_service=? WHERE id = ?',
+          [String(invoice.status), String(invoice.sbmqb_service), invoiceId])
         .then(([rows]) => rows[0])
         .then((row) => res.json({ message: 'Invoice updated.' }))
     : res.status(404).json({ message: 'Invoice not found' }))
@@ -1136,7 +1125,7 @@ app.get('/api/services', async (req, res, next) => {
 app.get('/api/services/:id', async (req, res, next) => {
   try {
     const serviceId = req.params.id;
-    database.raw(`SELECT * FROM sbmqb_services WHERE sbmqb_id = ${serviceId}`)
+    database.raw('SELECT * FROM sbmqb_services WHERE sbmqb_id = ?', [serviceId])
     .then(([rows, columns]) => rows[0])
     .then((row) => row ? res.json({ message: row }) : res.status(404).json({ message: 'Service not found' }))
     .catch(next);

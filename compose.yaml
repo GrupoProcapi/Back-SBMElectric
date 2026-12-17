@@ -7,6 +7,11 @@ services:
       target: development
     command: npm run start-watch
     restart: always
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       - DATABASE_DB=example
       - DATABASE_USER=root
@@ -40,6 +45,11 @@ services:
     #image: mysql:8.0.27
     command: '--default-authentication-plugin=mysql_native_password'
     restart: always
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     secrets:
       - db-password
     volumes:
@@ -55,6 +65,11 @@ services:
     image: nginx:mainline-alpine
     container_name: webserver
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     ports:
       - "80:80"
       - "443:443"
